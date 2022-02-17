@@ -484,6 +484,7 @@ cursor:
   # These are the modifiers that need to be held down for opening URLs when clicking
   # on them. The available modifiers are documented in the key binding section.
   #modifiers: None
+theme: gruvbox-dark
 
 # Mouse bindings
 #
@@ -605,7 +606,7 @@ cursor:
 #
 # - `command`: Fork and execute a specified command plus arguments
 #
-#    The `command` field must be a map containing a `program` string and an
+#    The `command` field must be a map c` string and an
 #    `args` array of command line parameter strings. For example:
 #       `{ program: "alacritty", args: ["-e", "vttest"] }`
 #
@@ -741,4 +742,4 @@ key_bindings:
   #log_level: Warn
   # Print all received window events.
   #print_events: false
-theme: gruvbox-dark
+theme: gruvbox_dark
