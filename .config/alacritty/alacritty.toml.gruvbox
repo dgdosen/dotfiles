@@ -1,0 +1,217 @@
+#change cursor type Beam,Block,Underline
+# [cursor]
+# style = "Block"
+
+[colors]
+draw_bold_text_with_bright_colors = true
+
+# gruvbox
+# Default colors
+[colors.primary]
+# hard contrast background = = '#1d2021'
+# background = '#1d2021'
+# background = '#282828'
+# soft contrast background = = '#32302f'
+foreground = '#ebdbb2'
+
+# Normal colors
+[colors.normal]
+black   = '#282828'
+red     = '#cc241d'
+green   = '#98971a'
+yellow  = '#d79921'
+blue    = '#458588'
+magenta = '#b16286'
+cyan    = '#689d6a'
+white   = '#a89984'
+
+# Bright colors
+[colors.bright]
+black   = '#928374'
+red     = '#fb4934'
+green   = '#b8bb26'
+yellow  = '#fabd2f'
+blue    = '#83a598'
+magenta = '#d3869b'
+cyan    = '#8ec07c'
+white   = '#ebdbb2'
+
+
+# [colors.bright]
+# black= "#4c566a"
+# red= "#bf616a"
+# green= "#a3be8c"
+# yellow= "#ebcb8b"
+# blue= "#81a1c1"
+# magenta= "#b48ead"
+# cyan= "#8fbcbb"
+# white= "#eceff4"
+#
+# [colors.cursor]
+# text= "#2e3440"
+# cursor= "#d8dee9"
+#
+#
+# [colors.normal]
+# black= "#3b4252"
+# red= "#bf616a"
+# green= "#a3be8c"
+# yellow= "#ebcb8b"
+# blue= "#81a1c1"
+# magenta= "#b48ead"
+# cyan= "#88c0d0"
+# white= "#e5e9f0"
+#
+# [colors.dim]
+# black= "#373e4d"
+# red= "#94545d"
+# green= "#809575"
+# yellow= "#b29e75"
+# blue= "#68809a"
+# magenta= "#8c738c"
+# cyan= "#6d96a5"
+# white= "#aeb3bb"
+#
+#
+# [colors.primary]
+# foreground= "#d8dee9"
+# background = "0x161616"
+#
+# [colors.selection]
+# background= "#4c566a"
+# text = "CellForeground"
+
+[env]
+TERM = "xterm-256color"
+
+[font]
+size = 13.5
+
+[font.bold]
+family = "SauceCodePro NF"
+style = "Bold"
+
+[font.bold_italic]
+family = "SauceCodePro NF"
+style = "Bold Italic"
+
+[font.italic]
+family = "SauceCodePro NF"
+style = "Italic"
+
+[font.normal]
+family = "SauceCodePro NF"
+style = "Regular"
+
+[font.offset]
+x = 0
+y = 1
+
+[[keyboard.bindings]]
+action = "Paste"
+key = "V"
+mods = "Control|Shift"
+
+[[keyboard.bindings]]
+action = "Copy"
+key = "C"
+mods = "Control|Shift"
+
+[[keyboard.bindings]]
+action = "PasteSelection"
+key = "Insert"
+mods = "Shift"
+
+[[keyboard.bindings]]
+action = "ResetFontSize"
+key = "Key0"
+mods = "Control"
+
+[[keyboard.bindings]]
+action = "IncreaseFontSize"
+key = "Equals"
+mods = "Control"
+
+[[keyboard.bindings]]
+action = "IncreaseFontSize"
+key = "Plus"
+mods = "Control"
+
+[[keyboard.bindings]]
+action = "DecreaseFontSize"
+key = "Minus"
+mods = "Control"
+
+[[keyboard.bindings]]
+action = "ToggleFullscreen"
+key = "F11"
+mods = "None"
+
+[[keyboard.bindings]]
+action = "Paste"
+key = "Paste"
+mods = "None"
+
+[[keyboard.bindings]]
+action = "Copy"
+key = "Copy"
+mods = "None"
+
+[[keyboard.bindings]]
+action = "ClearLogNotice"
+key = "L"
+mods = "Control"
+
+[[keyboard.bindings]]
+chars = "\f"
+key = "L"
+mods = "Control"
+
+[[keyboard.bindings]]
+action = "ScrollPageUp"
+key = "PageUp"
+mode = "~Alt"
+mods = "None"
+
+[[keyboard.bindings]]
+action = "ScrollPageDown"
+key = "PageDown"
+mode = "~Alt"
+mods = "None"
+
+[[keyboard.bindings]]
+action = "ScrollToTop"
+key = "Home"
+mode = "~Alt"
+mods = "Shift"
+
+[[keyboard.bindings]]
+action = "ScrollToBottom"
+key = "End"
+mode = "~Alt"
+mods = "Shift"
+
+[scrolling]
+history = 20000
+multiplier = 3
+
+#startup modes:Windowed, Maximized, Fullscreen
+[window]
+dynamic_padding = true
+decorations="Buttonless"
+opacity = 1.0
+title = "Alacritty"
+startup_mode = "Windowed"
+
+[window.class]
+general = "Alacritty"
+instance = "Alacritty"
+
+[window.padding]
+x = 5
+y = 5
+
+# [general]
+# import = [
+#   "~/.config/alacrittt/alacritty-colors-dark.toml"
+# ]
