@@ -5,4 +5,4 @@ updated prep
 ---
 ## References
 
-#daily/tasks
+#intents/1_daily
