@@ -17,3 +17,6 @@ select * from surface_dimensions order by updated_at desc;
 select * from surface_dimensions order by updated_at desc;
 select * from trainer_dimensions order by updated_at desc;
 select * from track_dimensions order by updated_at desc;
+
+select * from race_facts order by updated_at desc limit 26;
+select * from race_interval_facts order by updated_at desc limit 26;

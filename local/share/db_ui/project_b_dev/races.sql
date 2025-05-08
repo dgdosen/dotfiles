@@ -13,7 +13,7 @@ select *
 from races
 where id = 139044;
 
-select date, track_code, race_number, all_source_surface_code, drf_surface from races where date = '2024-04-27' and track_code = 'SA';
+select id, date, track_code, race_number, all_source_surface_code, drf_surface from races where date = '2024-06-28' and track_code = 'CD';
 
 select track_code, date, race_number from races where pp1_distance = '1430' and about_distance_code = 'A'
 
@@ -40,7 +40,7 @@ order by date desc, track_code, race_number
 limit 100;
 
 -- races for date
-select id, date, track_code, race_number, distance, all_source_surface_code, about_distance_code from races where date = '2025-03-22'
+select id, date, track_code, race_number, distance, all_source_surface_code, about_distance_code from races where date = '2024-06-30'
 order by track_code, race_number;
 
 -- races for two dates
@@ -52,8 +52,8 @@ order by track_code, race_number;
 
 -- races on a date at track_code
 select id, track_id, date, track_code, race_number, distance, all_source_surface_code, about_distance_code, pp1_distance from races
-where date = '2025-01-24'
-and track_code = 'SA'
+where date = '2024-06-30'
+and track_code = 'CD'
 order by track_code, race_number;
 
 -- track geometry issues
@@ -578,6 +578,14 @@ select * from races where cast(races.alt_rail_distance as int) > 0
 order by date desc;
 
 select race_id, rail_distance, alt_rail_distance from tm_races where alt_rail_distance > 0;
+
+-- race class issues
+select id, date, track_code, race_number, race_class, drf_long_class 
+from races 
+where
+    (track_code = 'SA' and date = '2023-05-29' and race_number = 7)
+    or (track_code = 'SA' and date = '2024-05-27' and race_number = 11)
+
 
 -- debugging missing first past start:
 -- 2024-05-10 SA R3

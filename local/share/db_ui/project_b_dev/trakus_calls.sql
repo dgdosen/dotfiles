@@ -1,3 +1,4 @@
+
 select * from trakus_calls limit 100;
 
 select count(id), interval_type from trakus_calls
@@ -17,7 +18,7 @@ select distance, interval_type, position, seconds, horses.name FROM trakus_calls
   where starts.horse_id = horses.id
     and starts.id = trakus_calls.start_id
     and start_id in (select id from starts where race_id in (
-      select id from races where date = '2021-10-23' and race_number = 3 and track_code = 'SA'
+      select id from races where date = '2024-06-28' and race_number = 7 and track_code = 'CD'
 )) order by distance, horses.name;
 
 select * from trakus_calls where start_id = 494345 order by distance;

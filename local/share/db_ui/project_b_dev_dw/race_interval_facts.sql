@@ -1,8 +1,15 @@
 select * from race_interval_facts order by updated_at desc limit 20;
 
+select * from race_interval_facts where race_fact_id = 101519;
+select * from race_interval_facts where race_fact_id = 101210;
+
+select count(*) from race_interval_facts;
+select count(*) from race_interval_facts where par_interval_type is null;
+select * from race_interval_facts where par_interval_type is not null limit 10;
+
 -- specific race/race_fact_id
-select * from race_facts where race_id = 152729;
-select * from race_interval_facts where race_fact_id = 99233;
+select * from race_facts where race_id = 149735;
+select * from race_interval_facts where race_fact_id = 101522;
 select * from race_interval_facts order by updated_at desc limit 11;
 
 -- raceid 126704 (2022-01-02 R1 SA)
