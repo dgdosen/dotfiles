@@ -25,19 +25,6 @@
                         ]
                     },
                     {
-                        "description": "Disable Print Screen key (all modifier combinations)",
-                        "manipulators": [
-                            {
-                                "from": {
-                                    "key_code": "print_screen",
-                                    "modifiers": { "optional": ["any"] }
-                                },
-                                "to": [{ "key_code": "vk_none" }],
-                                "type": "basic"
-                            }
-                        ]
-                    },
-                    {
                         "description": "Change caps_lock to control if pressed with other keys, to escape if pressed alone.",
                         "manipulators": [
                             {
@@ -52,45 +39,21 @@
                         ]
                     },
                     {
-                      "description": "Disable Command-Shift-3",
-                      "manipulators": [
-                        {
-                          "type": "basic",
-                          "from": {
-                            "key_code": "3",
-                            "modifiers": {
-                              "mandatory": ["command", "shift"],
-                              "optional": ["any"]
-                            }
-                          },
-                          "to": [
+                        "description": "Disable Command-Shift-3",
+                        "manipulators": [
                             {
-                              "key_code": "vk_none"
+                                "from": {
+                                    "key_code": "3",
+                                    "modifiers": {
+                                        "mandatory": ["command", "shift"],
+                                        "optional": ["any"]
+                                    }
+                                },
+                                "to": [{ "key_code": "vk_none" }],
+                                "type": "basic"
                             }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "description": "Disable print_screen even with modifiers",
-                      "manipulators": [
-                        {
-                          "type": "basic",
-                          "from": {
-                            "key_code": "print_screen",
-                            "modifiers": {
-                              "optional": ["any"]
-                            }
-                          },
-                          "to": [
-                            {
-                              "key_code": "vk_none"
-                            }
-                          ]
-                        }
-                      ]
+                        ]
                     }
-
                 ]
             },
             "fn_function_keys": [
