@@ -1,3 +1,8 @@
+# Shared/default Homebrew bundle — the fallback package set for any machine.
+# Setup prefers a per-host file (Brewfile-$(scutil --get LocalHostName)) and falls
+# back to THIS file when none exists. Main working Mac (dg-mba-m5) uses
+# Brewfile-dg-mba-m5; other machines have Brewfile-bighead/-hendricks/-manistee.
+# See setup/README.md "Install everything via Brewfile".
 tap "gcenx/wine"
 tap "hamed-elfayome/claude-usage"
 tap "jzelinskie/duckdns"
@@ -109,7 +114,6 @@ brew "opam"
 brew "open-ocd"
 brew "plotutils"
 brew "pnpm"
-brew "podman"
 brew "poppler"
 brew "postgresql@14"
 brew "postgresql@18", restart_service: :changed
@@ -172,6 +176,10 @@ cask "github-copilot-for-xcode"
 cask "google-chrome"
 cask "iterm2"
 cask "karabiner-elements"
+# Container/VM engine + built-in k8s (Docker Desktop replacement). Ships its own
+# `docker`/`kubectl`; backs kind/minikube/helm. Replaced the old `podman` formula
+# and the untracked standalone `docker` CLI (2026-06).
+cask "orbstack"
 cask "keepingyouawake"
 cask "ngrok"
 cask "phoenix"
