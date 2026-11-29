@@ -106,6 +106,13 @@ fi
 # claude code
 [ ! -d "$HOME/.claude/scripts" ] && mkdir -p ~/.claude/scripts
 ln -sfnv ~/.dotfiles/.claude/scripts/notify.sh ~/.claude/scripts/notify.sh
+# Custom status line: the script draws the line and its colors; the config.txt
+# holds the SHOW_*/COLOR_MODE toggles it sources. settings.json's statusLine
+# runs `bash $HOME/.claude/statusline-command.sh`, so these links must exist.
+# Note: if a status line tool rewrites these files by replacing them (rather than
+# writing in place), the link turns into a regular file; re-run this to restore it.
+ln -sfnv ~/.dotfiles/.claude/statusline-command.sh ~/.claude/statusline-command.sh
+ln -sfnv ~/.dotfiles/.claude/statusline-config.txt ~/.claude/statusline-config.txt
 
 # ssh
 [ ! -d "$HOME/.ssh" ] && mkdir -p ~/.ssh && chmod 700 ~/.ssh
