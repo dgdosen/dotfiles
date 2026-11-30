@@ -14,33 +14,37 @@ vim.o.relativenumber = true
 -- ? not working on linux
 vim.o.cursorline = true
 
--- clipboard: native pbcopy/pbpaste when local, OSC 52 only when remote.
--- OSC 52 copy is fragile locally — tmux/terminals cap the escape-sequence
--- payload (~74-100KB), so large yanks (e.g. big DBUI/SQL result grids inside a
--- tmux pane) silently fail to reach the system clipboard. pbcopy has no such
--- cap, so copy now mirrors paste: native locally, OSC 52 only over SSH/mosh.
+-- clipboard: pbcopy/pbpaste when local; OSC 52 copy when remote (SSH/mosh),
+-- inside Rex (remote panes over Tailscale set REX_SESSION, not SSH_*), or on
+-- hosts without pbcopy (Linux). pbcopy stays the local path because OSC 52
+-- payloads are capped (~74-100KB) and big yanks silently fail.
+-- Paste never uses OSC 52 queries: Rex leaves them unanswered, so remote paste
+-- reads the unnamed register instead.
 local is_remote = vim.env.SSH_CONNECTION or vim.env.SSH_TTY or vim.env.MOSH_IP or vim.env.MOSH_PORT
-vim.g.clipboard = {
-  name = is_remote and 'OSC 52' or 'pbcopy',
-  copy = is_remote and {
-    ['+'] = require('vim.ui.clipboard.osc52').copy('+'),
-    ['*'] = require('vim.ui.clipboard.osc52').copy('*'),
-  } or {
-    ['+'] = function(lines) vim.fn.system('pbcopy', table.concat(lines, '\n')) end,
-    ['*'] = function(lines) vim.fn.system('pbcopy', table.concat(lines, '\n')) end,
-  },
-  paste = is_remote and {
-    ['+'] = require('vim.ui.clipboard.osc52').paste('+'),
-    ['*'] = require('vim.ui.clipboard.osc52').paste('*'),
-  } or {
-    ['+'] = function() return vim.fn.systemlist('pbpaste') end,
-    ['*'] = function() return vim.fn.systemlist('pbpaste') end,
-  },
-}
+local has_pbcopy = vim.fn.executable('pbcopy') == 1
+local use_pbcopy = has_pbcopy and not is_remote
+local use_osc52 = is_remote or vim.env.REX_SESSION or not has_pbcopy
+local osc52 = require('vim.ui.clipboard.osc52')
 
-if not is_remote then
-  vim.o.clipboard = 'unnamedplus'
+local function copy(reg)
+  local osc = osc52.copy(reg)
+  return function(lines, regtype)
+    if use_pbcopy then vim.fn.system('pbcopy', table.concat(lines, '\n')) end
+    if use_osc52 then osc(lines, regtype) end
+  end
 end
+
+local function paste()
+  if use_pbcopy then return vim.fn.systemlist('pbpaste') end
+  return { vim.fn.split(vim.fn.getreg('"'), '\n'), vim.fn.getregtype('"') }
+end
+
+vim.g.clipboard = {
+  name = use_osc52 and 'OSC 52' or 'pbcopy',
+  copy = { ['+'] = copy('+'), ['*'] = copy('*') },
+  paste = { ['+'] = paste, ['*'] = paste },
+}
+vim.o.clipboard = 'unnamedplus'
 
 -- Enable mouse mode
 vim.o.mouse = 'a'
