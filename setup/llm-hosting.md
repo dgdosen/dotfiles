@@ -47,8 +47,9 @@ after oMLX started, restart oMLX to pick it up.
 1. Wired-limit daemon (above).
 2. `brew install jundot/omlx/omlx`; the model goes in `~/.omlx/models/`, and its
    settings/profiles in `~/.omlx/model_settings.json` and `model_profiles.json`.
-3. `uv tool install --python 3.11 open-webui`; workbench needs `bun` and
-   `~/.config/workbench/token`.
+3. `uv tool install --python 3.11 open-webui`; workbench (repo `~/dev/project_b_openwebui_workbench`,
+   copy `config.example.json` to `config.json`) needs `bun`, `~/.config/workbench/token`,
+   `brew install poppler` for PDFs, and Open WebUI's Python env for spreadsheets.
 4. Agents: `launchd_setup.sh` (LLM section) or `launchctl load -w` each plist
    symlinked into `~/Library/LaunchAgents/`.
 5. `sh ~/.dotfiles/setup/tailscale_serve.sh`.
