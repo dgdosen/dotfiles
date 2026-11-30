@@ -29,6 +29,15 @@ fi
 
 echo "running bear_update ($TODAY)"
 
+# bearcli writes straight to Bear's local SQLite DB, but only the Bear app
+# itself pushes changes to iCloud sync. If Bear isn't running, the touches
+# land locally and never reach other machines until Bear is next opened.
+# So make sure Bear is up: -g = don't bring to foreground, -j = launch hidden.
+if ! pgrep -qx Bear; then
+  echo "  Bear not running; launching it in the background so edits sync"
+  open -g -j -a Bear
+fi
+
 # Bump a single note's "updated" line to today. No-op if the note is missing,
 # has no "updated" line, or is already stamped with today's date.
 touch_note() {
