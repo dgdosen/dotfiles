@@ -69,3 +69,7 @@ source "$HOME/.cargo/env"
 
 source /Users/dgdosen/.docker/init-bash.sh || true # Added by Docker Desktop
 . "$HOME/.cargo/env"
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/dgdosen/.local/bin:$PATH"

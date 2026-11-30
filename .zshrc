@@ -67,6 +67,9 @@ export CORS_ORIGN='*'
 # Machine-specific config (copy .machine.env.template to ~/.machine.env)
 [[ -f "$HOME/.machine.env" ]] && source "$HOME/.machine.env"
 
+# Private credentials (not in git; chmod 600)
+[[ -f "$HOME/.secrets.env" ]] && source "$HOME/.secrets.env"
+
 # Fallback Dropbox detection if .zshrc.local doesn't set them
 if [[ -z "$DROPBOX_PERSONAL" ]]; then
   if [[ -d "$HOME/Dropbox (Personal)" ]]; then
@@ -137,7 +140,6 @@ unsetopt correct_all
 export EDITOR=nvim
 set -o vi
 
-export CI=false
 
 # SSI data:
 export PROJECT_B_RAKE_ENVIRONMENT="development"
@@ -242,7 +244,6 @@ source $(brew --prefix)/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 
 # Terminal color support
 # export TERM=term-256color
-export FORCE_COLOR=1
 # alias ls='ls -G'
 # alias grep='grep --color=always'
 
@@ -294,3 +295,7 @@ esac
 
 # setting default 'smug project b root'
 export SMUG_PROJECT_B_ROOT="$HOME/dev/project_b_api"
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/dgdosen/.local/bin:$PATH"
