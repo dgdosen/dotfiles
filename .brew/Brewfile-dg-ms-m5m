@@ -284,7 +284,6 @@ cask "google-chrome"
 # Homebrew's official GUI
 cask "homebrew-app"
 # Keyboard customiser
-cask "karabiner-elements"
 # Tool to prevent the system from going into sleep mode
 cask "keepingyouawake"
 # Voice-to-text transcription and paste tool

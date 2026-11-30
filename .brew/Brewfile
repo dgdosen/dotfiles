@@ -175,7 +175,6 @@ cask "github"
 cask "github-copilot-for-xcode"
 cask "google-chrome"
 cask "iterm2"
-cask "karabiner-elements"
 # Container/VM engine + built-in k8s (Docker Desktop replacement). Ships its own
 # `docker`/`kubectl`; backs kind/minikube/helm. Replaced the old `podman` formula
 # and the untracked standalone `docker` CLI (2026-06).
