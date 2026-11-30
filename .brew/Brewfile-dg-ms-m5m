@@ -17,10 +17,7 @@
 # overwriting, so the curation above isn't lost.
 tap "anomalyco/tap", trusted: { formulae: ["opencode-v2"] }
 tap "can1357/tap"
-tap "manaflow-ai/cmux"
 tap "oven-sh/bun", trusted: true
-tap "romkatv/powerlevel10k", trusted: true
-tap "teamookla/speedtest", trusted: true
 tap "warrensbox/tap"
 # Extendable version manager with support for Ruby, Node.js, Erlang & more
 brew "asdf"
