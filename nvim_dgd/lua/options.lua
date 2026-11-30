@@ -15,7 +15,7 @@ vim.o.relativenumber = true
 vim.o.cursorline = true
 
 -- clipboard: pbcopy/pbpaste when local; OSC 52 copy when remote (SSH/mosh),
--- inside Rex (remote panes over Tailscale set REX_SESSION, not SSH_*), or on
+-- inside Rex (remote panes over Tailscale set REX_*, not SSH_*), or on
 -- hosts without pbcopy (Linux). pbcopy stays the local path because OSC 52
 -- payloads are capped (~74-100KB) and big yanks silently fail.
 -- Paste never uses OSC 52 queries: Rex leaves them unanswered, so remote paste
@@ -23,7 +23,9 @@ vim.o.cursorline = true
 local is_remote = vim.env.SSH_CONNECTION or vim.env.SSH_TTY or vim.env.MOSH_IP or vim.env.MOSH_PORT
 local has_pbcopy = vim.fn.executable('pbcopy') == 1
 local use_pbcopy = has_pbcopy and not is_remote
-local use_osc52 = is_remote or vim.env.REX_SESSION or not has_pbcopy
+-- Rex panes don't always set REX_SESSION; REX_SERVER/REX_BLOCK/TERM_PROGRAM do show up.
+local in_rex = vim.env.REX_SESSION or vim.env.REX_SERVER or vim.env.REX_BLOCK or vim.env.TERM_PROGRAM == 'rex'
+local use_osc52 = is_remote or in_rex or not has_pbcopy
 local osc52 = require('vim.ui.clipboard.osc52')
 
 local function copy(reg)
