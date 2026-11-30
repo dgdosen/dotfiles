@@ -21,9 +21,40 @@ to-dos for migrating machines off the old shared-Chromium setup.
   Removed: on any machine without Homebrew Chromium, `which chromium` returns
   the text "chromium not found", and that becomes the browser path, which
   breaks every Puppeteer project.
-- **Same Puppeteer version everywhere, pinned exactly** (target: `24.43.1`, no
-  `^`). Then each machine needs only one browser download, and fixes carry over
-  between scrapers. Upgrade all repos together periodically.
+- **Stay on the latest Puppeteer, the same version everywhere, upgraded
+  deliberately.** Use a caret range (`^24.43.1`, later `^25.x`) and commit
+  `bun.lock`. The lockfile, not an exact pin, keeps `bun install` reproducible;
+  the version only moves when you run `bun update puppeteer`. Upgrade all repos
+  together so fixes carry over between scrapers. Staying current matters more
+  here than usual: the scrapers drive auto-updating host Chrome, so an old
+  Puppeteer keeps falling further behind the browser it drives.
+
+## Current state (dg-mba-m5, verified 2026-11-27)
+
+Every launchd-driven project_b scraper passes an explicit `executablePath`
+from its own repo `.env`, pointing at **host Google Chrome**
+(`/Applications/Google Chrome.app/...`). The variable name differs per repo:
+`BROWSER` (equibase_program, equibase_results, gmax, harrington,
+twinspires_odds, trackmaster), `BROWSER_LOCATION` (drf, drf_debut,
+progressive_breeding, tmracing), `BROWSER_PATH` (twinspires_data),
+`REACT_APP_BROWSER` (brisnet). So none of them ever relied on the removed
+`PUPPETEER_EXECUTABLE_PATH`. Only `qf_echo` uses Puppeteer's bundled Chrome for
+Testing (it uses `BROWSER` from `.env` if set, otherwise the bundled one).
+
+Smoke test (launch + `about:blank` with a clean `env -i` + `source ~/.zshrc`
+env, the same way the launchd jobs start) passed for all 13 repos: the 21.x and
+24.x repos drive host Chrome 158, and qf_echo drives bundled CfT 148.
+
+Gotchas:
+- **Don't just delete `BROWSER*` from a project_b `.env`.** That falls back to
+  the bundled browser, which was never downloaded for those repos (the old
+  `PUPPETEER_SKIP_CHROMIUM_DOWNLOAD`, plus bun skipping install scripts). The
+  launch would fail with "Could not find Chrome". Download it first:
+  `bunx puppeteer browsers install chrome`. Or add
+  `"trustedDependencies": ["puppeteer"]` so `bun install` runs the download.
+- **The real remaining risk is Puppeteer 21 vs auto-updating host Chrome.** It
+  works today (21.x → 158), but a Chrome update can break those repos
+  overnight. Bumping them to 24.x (below) is what reduces that risk.
 
 ## Installing a Puppeteer project (any machine)
 
@@ -58,7 +89,9 @@ Do these in one sitting so scrapers aren't broken in between.
       done
       ```
       If an old repo doesn't support that CLI, use `npm rebuild puppeteer` in it.
-- [ ] Find hard-coded browser paths in repos and remove them:
+- [ ] Find hard-coded browser paths in repos. Repoint any `chromium` ones at
+      host Chrome, or remove them only after downloading the bundled browser
+      for that repo (see Gotchas above):
       `grep -rn --include='*.js' --include='*.ts' --include='*.json' --include='.env' -e executablePath -e chromium --exclude-dir=node_modules ~/dev 2>/dev/null`
 - [ ] Run each scraper once to confirm it launches.
 - [ ] Check launchd/cron jobs: they may have their own env with the old vars.
@@ -81,8 +114,15 @@ Inventory (2026-11-27, `~/dev` on dg-mba-m5; versions are `package.json` ranges)
 - [ ] **24.x repos:** set `"puppeteer": "24.43.1"`, `npm install`, smoke test.
 - [ ] **21.x repos:** same bump, plus fix the breaking changes from Puppeteer 22:
   - `page.waitForTimeout(ms)` → `await new Promise(r => setTimeout(r, ms))`
-  - `page.$x(xp)` → `page.$$('::-p-xpath(' + xp + ')')`
-  - `page.waitForXPath(xp)` → `page.waitForSelector('::-p-xpath(' + xp + ')')`
+  - `page.$x(xp)` → `page.$$('xpath/' + xp)` (same on ElementHandles)
+  - `page.waitForXPath(xp)` → `page.waitForSelector('xpath/' + xp)`
+  - Use the `xpath/` prefix, **not** `::-p-xpath(...)`. Tested on 24.43.1:
+    `::-p-xpath(...)` parses our real expressions (with quotes, `contains(.,…)`,
+    or `(…)[1]`) as an empty XPath and throws. `xpath/` handled all of them,
+    including element-relative ones.
+  - `getHeadlessSetting(): boolean | 'new'`: types only now allow
+    `boolean | 'shell'`. At runtime `'new'` still means `--headless=new`, so
+    just map `'new'` → `true`.
   - `headless: true` is now Chrome's new headless mode; watch for sites that
     behave differently under automation.
   - Find candidates: `grep -rn -e waitForTimeout -e '\$x(' -e waitForXPath src`

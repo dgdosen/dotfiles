@@ -1,8 +1,6 @@
-tap "homebrew/bundle"
 tap "homebrew/cask"
 tap "homebrew/cask-versions"
 tap "homebrew/core"
-tap "homebrew/services"
 tap "jzelinskie/duckdns"
 tap "nodenv/nodenv"
 tap "osx-cross/arm"
@@ -55,7 +53,6 @@ brew "memcached", restart_service: true
 brew "minikube", link: false
 brew "mosh"
 brew "neovim"
-brew "neofetch"
 brew "node-build"
 brew "nodenv"
 brew "ocaml"
@@ -68,7 +65,6 @@ brew "reattach-to-user-namespace"
 brew "redis", restart_service: true
 brew "rust"
 brew "syncthing", restart_service: true
-brew "the_silver_searcher"
 brew "tmate"
 brew "tmux"
 brew "watchman"
@@ -84,7 +80,6 @@ brew "sambadevi/powerlevel9k/powerlevel9k"
 brew "universal-ctags/universal-ctags/universal-ctags", args: ["HEAD"]
 brew "vapor/tap/vapor"
 cask "iterm"
-cask "chromedriver"
 cask "google-cloud-sdk"
 cask "java8"
 cask "minikube"
