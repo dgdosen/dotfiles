@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.5.2",
+  "lastChangelogVersion": "1.7.0",
   "theme": "light/dark",
   "defaultProvider": "openai-codex",
   "defaultModel": "gpt-5.5",
@@ -10,7 +10,8 @@
     "npm:@narumitw/pi-worktree"
   ],
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:@narumitw/pi-btw\",\"scope\":\"user\"}": "0.63.7",
-    "{\"source\":\"npm:@narumitw/pi-worktree\",\"scope\":\"user\"}": "0.51.9"
-  }
+    "{\"source\":\"npm:@narumitw/pi-btw\",\"scope\":\"user\"}": "0.65.0",
+    "{\"source\":\"npm:@narumitw/pi-worktree\",\"scope\":\"user\"}": "0.51.15"
+  },
+  "deviceId": "684a4a84-a3c7-4d55-8c6c-2be37047fa86"
 }
