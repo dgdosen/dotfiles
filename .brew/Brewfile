@@ -1,7 +1,7 @@
 # Shared/default Homebrew bundle — the fallback package set for any machine.
 # Setup prefers a per-host file (Brewfile-$(scutil --get LocalHostName)) and falls
 # back to THIS file when none exists. Main working Mac (dg-mba-m5) uses
-# Brewfile-dg-mba-m5; other machines have Brewfile-bighead/-hendricks/-manistee.
+# Brewfile-dg-mba-m5; other machines have Brewfile-bighead/-hendricks/-dg-mba-m3 (formerly manistee).
 # See setup/README.md "Install everything via Brewfile".
 tap "gcenx/wine"
 tap "hamed-elfayome/claude-usage"
@@ -66,7 +66,6 @@ brew "gnu-sed"
 brew "libgpg-error"
 brew "go"
 brew "gpatch"
-brew "gsl"
 brew "helm"
 brew "htop"
 brew "httpie"

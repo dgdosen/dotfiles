@@ -10,7 +10,7 @@
 #     casks evernote, iterm2, github, keybase.
 #   - removed yabai/skhd (and the asmvik/koekeishiya taps + yabairc/skhdrc).
 #   - intentionally NOT listed (still installed; pulled in as deps when needed):
-#     libiconv, libxml2, libtermkey, libxkbcommon, zlib, bison, gpatch, gsl,
+#     libiconv, libxml2, libtermkey, libxkbcommon, zlib, bison, gpatch,
 #     shared-mime-info, openssl@3.
 #   - App Store apps no longer installed (iWork, iMovie, Affinity, iStat, …) dropped.
 # To refresh: dump to a temp file and diff against this one rather than
