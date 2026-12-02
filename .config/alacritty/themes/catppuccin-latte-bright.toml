@@ -1,0 +1,78 @@
+# Catppuccin Latte Bright: the high-contrast Latte below with its background
+# shades moved one step lighter (base #eff1f5->#fafafc, mantle #e6e9ef->#eff1f5,
+# crust #dce0e8->#e6e9ef). Accents and surfaces unchanged.
+# High-contrast Catppuccin Latte: the accent colours are stock Catppuccin
+# darkened (lightness only, hue and saturation kept) to >= 5:1 contrast against
+# the #fafafc background. The stock accents only reached 2.3-4.8:1, so yellow,
+# green and pink text was hard to read. These values match .p10k-themes/catppuccin-latte.zsh,
+# the Rex "Catppuccin Latte" theme (.config/rex/themes.json) and the Neovim
+# color_overrides (nvim_dgd/lua/plugins/ui.lua). Was -> now:
+#   red #d20f39->#cb0e37  green #40a02b->#2e741f  yellow #df8e1d->#8e5a12
+#   blue #1e66f5->#0b58f1 pink #ea76cb->#ba1c90   teal #179299->#127278
+#   peach (index 16) #fe640b->#b24101
+
+[colors.primary]
+background = "#fafafc"
+foreground = "#4c4f69"
+dim_foreground = "#5c5f77"
+bright_foreground = "#4c4f69"
+
+[colors.cursor]
+text = "#fafafc"
+cursor = "#dc8a78"
+
+[colors.vi_mode_cursor]
+text = "#fafafc"
+cursor = "#7287fd"
+
+[colors.search.matches]
+foreground = "#fafafc"
+background = "#6c6f85"
+
+[colors.search.focused_match]
+foreground = "#fafafc"
+background = "#2e741f"
+
+[colors.footer_bar]
+foreground = "#fafafc"
+background = "#6c6f85"
+
+[colors.hints.start]
+foreground = "#fafafc"
+background = "#8e5a12"
+
+[colors.hints.end]
+foreground = "#fafafc"
+background = "#6c6f85"
+
+[colors.selection]
+text = "#fafafc"
+background = "#dc8a78"
+
+[colors.normal]
+black = "#5c5f77"
+red = "#cb0e37"
+green = "#2e741f"
+yellow = "#8e5a12"
+blue = "#0b58f1"
+magenta = "#ba1c90"
+cyan = "#127278"
+white = "#acb0be"
+
+[colors.bright]
+black = "#6c6f85"
+red = "#cb0e37"
+green = "#2e741f"
+yellow = "#8e5a12"
+blue = "#0b58f1"
+magenta = "#ba1c90"
+cyan = "#127278"
+white = "#bcc0cc"
+
+[[colors.indexed_colors]]
+index = 16
+color = "#b24101"
+
+[[colors.indexed_colors]]
+index = 17
+color = "#dc8a78"

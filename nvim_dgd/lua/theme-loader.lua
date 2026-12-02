@@ -22,6 +22,7 @@ local function load_theme()
         ["catppuccin-mocha-dark"] = "catppuccin-mocha-dark",
         ["catppuccin-mocha-crust"] = "catppuccin-mocha-crust",
         ["catppuccin-latte"] = "catppuccin-latte",
+        ["catppuccin-latte-bright"] = "catppuccin-latte-bright",
         ["everforest_dark"] = "everforest",
         ["everforest-dark"] = "everforest",
         ["everforest_light"] = "everforest",

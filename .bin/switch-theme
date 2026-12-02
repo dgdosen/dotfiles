@@ -10,6 +10,7 @@
 #   - catppuccin-mocha-crust Mocha on its crust colour (#11111b)
 #   - catppuccin-macchiato
 #   - catppuccin-latte
+#   - catppuccin-latte-bright Latte on a brighter background (#fafafc)
 #   - gruvbox-dark (gruvbox_dark)
 #   - gruvbox-light (gruvbox_light)
 #   - everforest-dark (everforest_dark)
@@ -41,7 +42,7 @@ if [ -z "$THEME" ]; then
   echo ""
   echo "Themes (* = current):"
   for t in catppuccin-mocha catppuccin-mocha-dark catppuccin-mocha-crust catppuccin-macchiato \
-           catppuccin-latte gruvbox-dark gruvbox-light everforest-dark \
+           catppuccin-latte catppuccin-latte-bright gruvbox-dark gruvbox-light everforest-dark \
            everforest-light kanagawa-dark kanagawa-light merino-dark merino-light; do
     if [ "$t" = "$current" ]; then echo "  * $t"; else echo "    $t"; fi
   done
@@ -166,6 +167,9 @@ case "$THEME" in
   catppuccin-latte)
     NVIM_COLORSCHEME="catppuccin-latte"
     ;;
+  catppuccin-latte-bright)
+    NVIM_COLORSCHEME="catppuccin-latte-bright"
+    ;;
   everforest_dark|everforest_light)
     NVIM_COLORSCHEME="everforest"
     ;;
@@ -186,7 +190,7 @@ esac
 # Send colorscheme command to running nvim instances in tmux
 if command -v tmux &> /dev/null && tmux list-panes -a -F '#{pane_id} #{pane_current_command}' 2>/dev/null | grep -q nvim; then
   # Set background for gruvbox and everforest
-  if [[ "$THEME" == "gruvbox_light" || "$THEME" == "everforest_light" || "$THEME" == "kanagawa_light" || "$THEME" == "merino_light" ]]; then
+  if [[ "$THEME" == "gruvbox_light" || "$THEME" == "everforest_light" || "$THEME" == "kanagawa_light" || "$THEME" == "merino_light" || "$THEME" == catppuccin-latte* ]]; then
     tmux list-panes -a -F '#{pane_id} #{pane_current_command}' | grep nvim | awk '{print $1}' | while read pane; do
       tmux send-keys -t "$pane" Escape
       tmux send-keys -t "$pane" ":set background=light" Enter
@@ -205,7 +209,7 @@ fi
 # Same for nvim running in Rex panes. Escape is its own key press so nvim
 # doesn't read Escape followed by ":" as Alt+:.
 case "$THEME" in
-  *_light|catppuccin-latte) NVIM_BG="light" ;;
+  *_light|catppuccin-latte*) NVIM_BG="light" ;;
   *) NVIM_BG="dark" ;;
 esac
 n=0
@@ -242,6 +246,9 @@ case "$THEME" in
     ;;
   catppuccin-latte)
     TMUX_THEME="catppuccin-latte"
+    ;;
+  catppuccin-latte-bright)
+    TMUX_THEME="catppuccin-latte-bright"
     ;;
   everforest_dark)
     TMUX_THEME="everforest-dark"
@@ -326,7 +333,7 @@ echo "      otherwise run 'source ~/.p10k.zsh' (p10k) or 'export POSH_PALETTE=${
 # Update Claude Code theme preference
 echo "  ✓ Claude Code"
 case "$THEME" in
-  gruvbox_light|catppuccin-latte|everforest_light|kanagawa_light|merino_light)
+  gruvbox_light|catppuccin-latte|catppuccin-latte-bright|everforest_light|kanagawa_light|merino_light)
     export CLAUDE_CODE_THEME="light"
     echo "export CLAUDE_CODE_THEME=light" > "${DOTFILES}/.claude-theme"
     ;;
