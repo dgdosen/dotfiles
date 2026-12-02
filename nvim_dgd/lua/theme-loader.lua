@@ -20,6 +20,7 @@ local function load_theme()
         ["gruvbox-light"] = "gruvbox",
         ["catppuccin-mocha"] = "catppuccin-mocha",
         ["catppuccin-mocha-dark"] = "catppuccin-mocha-dark",
+        ["catppuccin-mocha-crust"] = "catppuccin-mocha-crust",
         ["catppuccin-latte"] = "catppuccin-latte",
         ["everforest_dark"] = "everforest",
         ["everforest-dark"] = "everforest",

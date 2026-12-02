@@ -7,6 +7,7 @@
 # Available themes:
 #   - catppuccin-mocha
 #   - catppuccin-mocha-dark  Mocha on a pure black background
+#   - catppuccin-mocha-crust Mocha on its crust colour (#11111b)
 #   - catppuccin-macchiato
 #   - catppuccin-latte
 #   - gruvbox-dark (gruvbox_dark)
@@ -39,7 +40,7 @@ if [ -z "$THEME" ]; then
   echo "  or set TERMINAL_THEME environment variable"
   echo ""
   echo "Themes (* = current):"
-  for t in catppuccin-mocha catppuccin-mocha-dark catppuccin-macchiato \
+  for t in catppuccin-mocha catppuccin-mocha-dark catppuccin-mocha-crust catppuccin-macchiato \
            catppuccin-latte gruvbox-dark gruvbox-light everforest-dark \
            everforest-light kanagawa-dark kanagawa-light merino-dark merino-light; do
     if [ "$t" = "$current" ]; then echo "  * $t"; else echo "    $t"; fi
@@ -156,6 +157,9 @@ case "$THEME" in
   catppuccin-mocha-dark)
     NVIM_COLORSCHEME="catppuccin-mocha-dark"
     ;;
+  catppuccin-mocha-crust)
+    NVIM_COLORSCHEME="catppuccin-mocha-crust"
+    ;;
   catppuccin-macchiato)
     NVIM_COLORSCHEME="catppuccin-macchiato"
     ;;
@@ -229,6 +233,9 @@ case "$THEME" in
     ;;
   catppuccin-mocha-dark)
     TMUX_THEME="catppuccin-mocha-dark"
+    ;;
+  catppuccin-mocha-crust)
+    TMUX_THEME="catppuccin-mocha-crust"
     ;;
   catppuccin-macchiato)
     TMUX_THEME="catppuccin-macchiato"
@@ -323,7 +330,7 @@ case "$THEME" in
     export CLAUDE_CODE_THEME="light"
     echo "export CLAUDE_CODE_THEME=light" > "${DOTFILES}/.claude-theme"
     ;;
-  gruvbox_dark|catppuccin-mocha|catppuccin-mocha-dark|catppuccin-macchiato|everforest_dark|kanagawa_dark|merino_dark)
+  gruvbox_dark|catppuccin-mocha|catppuccin-mocha-dark|catppuccin-mocha-crust|catppuccin-macchiato|everforest_dark|kanagawa_dark|merino_dark)
     export CLAUDE_CODE_THEME="dark"
     echo "export CLAUDE_CODE_THEME=dark" > "${DOTFILES}/.claude-theme"
     ;;
