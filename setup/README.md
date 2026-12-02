@@ -73,7 +73,7 @@ This installs CLI tools, casks, VS Code extensions, Mac App Store apps, and uv t
 
 Per-machine files: `Brewfile-dg-mba-m5` (MacBook Air), `Brewfile-dg-ms-m5m`
 (seeded from dg-mba-m5), `Brewfile-bighead`, `Brewfile-hendricks`,
-`Brewfile-manistee`. The generic `Brewfile` is the shared
+`Brewfile-dg-mba-m3` (formerly manistee). The generic `Brewfile` is the shared
 fallback for any host without its own file.
 
 ## 7. Create machine-specific config
