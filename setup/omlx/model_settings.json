@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "models": {
+    "Qwen3.8-Flash-Next-4bit-mtp": {
+      "model_alias": "qwen3.8-flash-next",
+      "mtp_enabled": true,
+      "qwen4_gdn_decode_wide_proj": true,
+      "max_context_window": 262144
+    },
+    "Qwen4-35B-A3B-oQ6e-mtp": {
+      "model_alias": "qwen4-35b",
+      "trust_remote_code": true,
+      "mtp_enabled": true,
+      "enable_thinking": true,
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 20,
+      "max_context_window": 262144,
+      "is_default": true
+    },
+    "Qwen4-35B-A3B-oQ6e-mtp-1207": {
+      "model_alias": "qwen4-35b-1207",
+      "trust_remote_code": true,
+      "mtp_enabled": true,
+      "enable_thinking": true,
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 20,
+      "max_context_window": 262144
+    }
+  }
+}

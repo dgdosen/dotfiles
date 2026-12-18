@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "profiles": {
+    "Qwen3.8-Flash-Next-4bit-mtp": {
+      "chat": {
+        "name": "chat",
+        "display_name": "Qwen3.8 Flash Next (no thinking)",
+        "api_name": "chat",
+        "description": "Like ds4 qwen3.8-flash-next-chat: thinking off",
+        "created_at": "2026-10-17T16:43:40+00:00",
+        "updated_at": "2026-10-17T16:43:40+00:00",
+        "settings": {
+          "enable_thinking": false,
+          "temperature": 0.7,
+          "top_p": 0.8
+        },
+        "source_template": null,
+        "expose_as_model": true
+      },
+      "reasoner": {
+        "name": "reasoner",
+        "display_name": "Qwen3.8 Flash Next (reasoner)",
+        "api_name": "reasoner",
+        "description": "Like ds4 qwen3.8-flash-next-reasoner: thinking on",
+        "created_at": "2026-10-17T16:43:40+00:00",
+        "updated_at": "2026-10-17T16:43:40+00:00",
+        "settings": {
+          "enable_thinking": true,
+          "temperature": 1.0,
+          "top_p": 0.95
+        },
+        "source_template": null,
+        "expose_as_model": true
+      }
+    }
+  }
+}

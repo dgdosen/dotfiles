@@ -30,6 +30,20 @@
           }
         },
         {
+          "id": "mistral-5-nano",
+          "name": "Mistral 5 Nano MXFP4 (Mac Studio, ds4)",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 131072,
+          "maxTokens": 16384,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
           "id": "qwen3.8-flash-next",
           "name": "Qwen3.8 Flash (Mac Studio)",
           "reasoning": true,

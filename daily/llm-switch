@@ -1,0 +1,250 @@
+#!/usr/bin/env zsh
+# llm-switch: choose which model the always-on oMLX server (127.0.0.1:8000) keeps in memory.
+#
+#   llm-switch status          what's loaded, and whether it's busy
+#   llm-switch versions        oMLX (running + installed), MLX, mlx-lm, mlx-vlm, xgrammar
+#   llm-switch usage [days]    answers, swaps and refused requests per day
+#   llm-switch qwen4           load Qwen4-35B-A3B (fast; Open WebUI default)
+#   llm-switch flash           load Qwen3.8-Flash-Next (deeper; agents)
+#   llm-switch <model> --force switch even if requests are running (they get aborted)
+#   llm-switch snapshot        copy ~/.omlx settings into ~/.dotfiles/setup/omlx (secrets blanked)
+#   llm-switch ds4 [deepseek|nano] [--force]
+#                              engine swap: oMLX off, ds4 on :8000 with DeepSeek V4.1 Flash 1214
+#                              (default; Open WebUI off) or Mistral 5 Nano (Open WebUI on); also
+#                              swaps between the two
+#   llm-switch nano [--force]  same as: llm-switch ds4 nano
+#   llm-switch omlx [--force]  engine swap back: ds4 off, oMLX on with Qwen4, Open WebUI on
+#
+# Rule (2026-12-16, revised 2026-12-18): Open WebUI depends on the model, not the engine. Off for
+# DeepSeek V4.1 (too slow to share), on for Mistral 5 Nano, Qwen4 and Flash-Next. Under Nano the
+# Qwen-based assistants fail (their base model is gone); a Nano-based one would work. Switching back to oMLX
+# always turns Open WebUI on again. Both stay that way across restarts (launchctl -w).
+# Only one model fits in memory at a time. Clients can also just ask for either model by name:
+# oMLX swaps automatically when the loaded one is idle (7-25 s), and refuses with a memory
+# error when it's busy. This script makes the swap deliberate and never aborts work unless --force.
+# Qwen4 needs xgrammar in Homebrew's oMLX env; a `brew upgrade omlx` removes it, so this
+# script reinstalls it (same pinned versions as ~/omlx-trial) before loading Qwen4.
+
+URL=http://127.0.0.1:8000
+QWEN4=Qwen4-35B-A3B-oQ6e-mtp
+FLASH=Qwen3.8-Flash-Next-4bit-mtp
+PY="$(brew --prefix omlx 2>/dev/null)/libexec/bin/python3.11"
+LA=$HOME/Library/LaunchAgents
+OMLX_PLIST=$LA/com.agidevelopment.omlx_serve.plist
+DS4_PLIST=$LA/com.agidevelopment.ds4_serve.plist
+OWUI_PLIST=$LA/com.agidevelopment.openwebui_serve.plist
+OWUI_URL=http://127.0.0.1:8081
+DS4_LOG=$HOME/log/ds4_serve.err
+DS4_ACTIVE=$HOME/.ds4/active_model   # read by ds4_serve.sh: deepseek | nano
+
+agent_loaded() { launchctl list | grep -q "[[:space:]]$1\$"; }
+ds4_running()  { agent_loaded com.agidevelopment.ds4_serve; }
+ds4_model()    { cat $DS4_ACTIVE 2>/dev/null || echo deepseek; }
+ds4_label()    { [[ $1 == nano ]] && echo "Mistral 5 Nano" || echo "DeepSeek V4.1 Flash 1214"; }
+port_free()    { ! lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; }
+owui_status()  {
+  if [[ $(curl -s -m 3 -o /dev/null -w '%{http_code}' $OWUI_URL/health) == 200 ]]; then
+    echo "Open WebUI: up ($(curl -s -m 3 $OWUI_URL/api/version | jq -r .version))"
+  elif agent_loaded com.agidevelopment.openwebui_serve; then echo "Open WebUI: starting or not answering"
+  else echo "Open WebUI: off"; fi
+}
+# ds4 has no status endpoint: it's busy if its last chat log line hasn't finished AND a client is
+# still connected (a client that disconnects mid-request can leave no finish line; seen 2026-12-18).
+ds4_busy() {
+  local l; l=$(grep 'ds4-server: chat' $DS4_LOG 2>/dev/null | tail -1)
+  [[ -n $l && $l != *finish=* ]] && lsof -nP -a -c ds4-server -iTCP:8000 -sTCP:ESTABLISHED >/dev/null 2>&1
+}
+wait_for() {  # wait_for <seconds> <description> <command...>
+  local secs=$1 what=$2; shift 2; local t0=$SECONDS
+  until "$@" >/dev/null 2>&1; do
+    (( SECONDS - t0 >= secs )) && { echo "  gave up waiting for $what after ${secs} s"; return 1; }
+    sleep 2
+  done
+  echo "  $what after $(( SECONDS - t0 )) s"
+}
+
+status() {
+  if ds4_running; then
+    echo "engine: ds4 ($(ds4_label $(ds4_model))) on :8000$(ds4_busy && echo ', a request is running' || echo ', idle')"
+    grep 'ds4-server: chat' $DS4_LOG | tail -1 | sed 's/^/  last: /'
+    owui_status; return 0
+  fi
+  local s; s=$(curl -sf -m 5 $URL/api/status) || { echo "oMLX is not answering on $URL"; owui_status; return 1; }
+  echo "$s" | jq -r '"oMLX \(.version): \(.active_requests) running, \(.waiting_requests) waiting"'
+  curl -sf -m 5 $URL/v1/models/status | jq -r '
+    [.models[] | select(.loaded or .is_loading)] | unique_by(.model_path) |
+    if length == 0 then "loaded: nothing (the first request will load its model)"
+    else .[] | "loaded: \(.id)  \(if .is_loading then "(loading)" else "(\(((.actual_size // 0) / 1e9) | floor) GB)" end)" end'
+  owui_status
+}
+
+to_ds4() {  # to_ds4 [deepseek|nano] [--force], in any order
+  local model=deepseek force= a
+  for a in "$@"; do case $a in
+    --force) force=--force ;;
+    nano|mistral) model=nano ;;
+    deepseek|ds|ds4|"") model=deepseek ;;
+    *) echo "Unknown ds4 model: $a (deepseek or nano)"; return 1 ;;
+  esac; done
+  if ds4_running; then
+    local cur; cur=$(ds4_model)
+    if [[ $cur == $model ]]; then echo "ds4 is already the engine, with $(ds4_label $model)."; status; return 0; fi
+    if ds4_busy && [[ $force != --force ]]; then
+      echo "Not switching: ds4's last request hasn't finished:"
+      grep 'ds4-server: chat' $DS4_LOG | tail -1 | sed 's/^/  /'
+      echo "Wait for it, or re-run with --force (aborts it)."; return 1
+    fi
+    echo "Stopping ds4 ($(ds4_label $cur)) ..."
+    launchctl unload -w $DS4_PLIST 2>/dev/null
+  else
+    local busy; busy=$(curl -sf -m 5 $URL/api/status | jq '.active_requests + .waiting_requests' 2>/dev/null)
+    if [[ ${busy:-0} -gt 0 && $force != --force ]]; then
+      echo "Not switching: $busy request(s) running or waiting on oMLX (Open WebUI users or agents)."
+      echo "Wait for them to finish, or re-run with --force (aborts them)."
+      status; return 1
+    fi
+    echo "Stopping oMLX ..."
+    launchctl unload -w $OMLX_PLIST 2>/dev/null
+  fi
+  if [[ $model == deepseek ]] && agent_loaded com.agidevelopment.openwebui_serve; then
+    echo "Stopping Open WebUI (DeepSeek is too slow to share; stays off until llm-switch nano or omlx) ..."
+    launchctl unload -w $OWUI_PLIST 2>/dev/null
+  fi
+  wait_for 60 "port 8000 free" port_free || return 1
+  local id=deepseek; [[ $model == nano ]] && id=mistral
+  mkdir -p ${DS4_ACTIVE:h}; echo $model > $DS4_ACTIVE
+  echo "Starting ds4 with $(ds4_label $model) ..."
+  launchctl load -w $DS4_PLIST
+  wait_for 300 "ds4 answering" sh -c "curl -sf -m 3 $URL/v1/models | grep -q $id" || {
+    echo "Check $DS4_LOG. To go back: llm-switch omlx"; return 1; }
+  if [[ $model == nano ]] && ! agent_loaded com.agidevelopment.openwebui_serve; then
+    echo "Starting Open WebUI (Nano is fast enough to share) ..."
+    launchctl load -w $OWUI_PLIST
+    wait_for 120 "Open WebUI answering" sh -c "[ \$(curl -s -m 3 -o /dev/null -w '%{http_code}' $OWUI_URL/health) = 200 ]"
+  fi
+  status
+}
+
+to_omlx() {
+  local force=$1
+  if ds4_running; then
+    if ds4_busy && [[ $force != --force ]]; then
+      echo "Not switching: ds4's last request hasn't finished:"
+      grep 'ds4-server: chat' $DS4_LOG | tail -1 | sed 's/^/  /'
+      echo "Wait for it, or re-run with --force (aborts it)."
+      return 1
+    fi
+    echo "Stopping ds4 ..."
+    launchctl unload -w $DS4_PLIST 2>/dev/null
+    wait_for 60 "port 8000 free" port_free || return 1
+  fi
+  if ! agent_loaded com.agidevelopment.omlx_serve; then
+    echo "Starting oMLX ..."
+    launchctl load -w $OMLX_PLIST
+  fi
+  wait_for 120 "oMLX answering" curl -sf -m 3 $URL/api/status || return 1
+  switch_to $QWEN4 >/dev/null; curl -sf -m 5 $URL/v1/models/status | jq -e --arg id $QWEN4 'any(.models[]; .id == $id and .loaded)' >/dev/null \
+    && echo "  $QWEN4 loaded" || echo "  Qwen4 not loaded yet (run llm-switch qwen4); continuing"
+  if ! agent_loaded com.agidevelopment.openwebui_serve; then
+    echo "Starting Open WebUI ..."
+    launchctl load -w $OWUI_PLIST
+  fi
+  wait_for 120 "Open WebUI answering" sh -c "[ \"\$(curl -s -m 3 -o /dev/null -w '%{http_code}' $OWUI_URL/health)\" = 200 ]"
+  status
+}
+
+ensure_xgrammar() {
+  "$PY" -c 'import xgrammar' 2>/dev/null && return 0
+  echo "xgrammar missing from Homebrew oMLX (probably a brew upgrade); reinstalling..."
+  uv pip install --quiet --python "$PY" "xgrammar==0.2.9" "torch==2.15.0" "apache-tvm-ffi==0.1.16" \
+    && "$PY" -c 'import xgrammar' && echo "xgrammar reinstalled"
+}
+
+switch_to() {
+  local id=$1 force=$2
+  if ds4_running; then echo "ds4 is the engine right now, not oMLX. Run: llm-switch omlx"; return 1; fi
+  if curl -sf -m 5 $URL/v1/models/status | jq -e --arg id "$id" 'any(.models[]; .id == $id and .loaded)' >/dev/null; then
+    echo "$id is already loaded."; status; return 0
+  fi
+  local busy; busy=$(curl -sf -m 5 $URL/api/status | jq '.active_requests + .waiting_requests') || { echo "oMLX is not answering on $URL"; return 1; }
+  if [[ $busy -gt 0 && $force != --force ]]; then
+    echo "Not switching: $busy request(s) running or waiting on the loaded model."
+    echo "Wait for them to finish, or re-run with --force (aborts them)."
+    status; return 1
+  fi
+  [[ $id == $QWEN4 ]] && { ensure_xgrammar || return 1; }
+  echo "Loading $id ..."
+  local t0=$SECONDS
+  curl -s -m 300 -X POST "$URL/v1/models/$id/load" | jq -r '.message // .error.message // .'
+  echo "took $(( SECONDS - t0 )) s"
+  status
+}
+
+usage() {
+  # Per-day answers by model, swaps (model loads) and refused requests, from the oMLX log.
+  local days=${1:-14} log=$HOME/log/omlx_serve.err since
+  since=$(date -v-"${days}"d +%F)
+  echo "oMLX usage since $since (log: $log)"
+  awk -v since="$since" '
+    $1 >= since && /Chat completion: model=/ { m=$0; sub(/.*model=/,"",m); sub(/,.*/,"",m)
+      if (m ~ /Qwen4/) q[$1]++; else f[$1]++; d[$1]=1 }
+    $1 >= since && /Loaded model:/          { s[$1]++; d[$1]=1 }
+    $1 >= since && /507: Cannot load/       { r[$1]++; d[$1]=1 }
+    END { for (x in d) print x, q[x]+0, f[x]+0, s[x]+0, r[x]+0 }' "$log" | sort |
+  awk 'BEGIN { printf "%-10s %8s %10s %6s %8s\n", "date", "qwen4", "flash-next", "swaps", "refused" }
+       { printf "%-10s %8d %10d %6d %8d\n", $1, $2, $3, $4, $5; q+=$2; f+=$3; s+=$4; r+=$5 }
+       END { printf "%-10s %8d %10d %6d %8d\n", "total", q, f, s, r }'
+  echo "Rule of thumb: refused > 0 most days, or dozens of swaps a day => a second machine starts paying off."
+}
+
+versions() {
+  status
+  local inst run
+  inst=$(omlx --version 2>/dev/null); run=$(curl -sf -m 5 $URL/api/status | jq -r .version)
+  if [[ -n $run && $inst != $run ]]; then
+    echo "installed oMLX: $inst  <- NOT running yet (server is $run). Restart: launchctl kickstart -k gui/$(id -u)/com.agidevelopment.omlx_serve"
+  else
+    echo "installed oMLX: $inst  (same as running)"
+  fi
+  "$PY" -c 'import importlib.metadata as m
+print("  ".join(f"{p} {m.version(p)}" for p in ["mlx", "mlx-lm", "mlx-vlm", "xgrammar"]))' 2>&1 | grep -v PyTorch
+}
+
+snapshot() {
+  # Copies, not symlinks: oMLX saves via temp file + rename, which would replace a symlink.
+  # The dotfiles repo is public, so every secret in settings.json is blanked; see
+  # ~/.dotfiles/setup/llm-hosting.md ("oMLX settings in git") for restoring.
+  local src=$HOME/.omlx dst=$HOME/.dotfiles/setup/omlx f
+  [[ -z $LLM_HOST && -r $HOME/.machine.env ]] && source $HOME/.machine.env
+  if [[ $LLM_HOST != on ]]; then
+    echo "Not snapshotting: this machine isn't marked as an LLM host."
+    echo "Set export LLM_HOST=\"on\" in ~/.machine.env on the machine that runs oMLX."
+    return 1
+  fi
+  [[ -r $src/settings.json ]] || { echo "No oMLX config at $src"; return 1; }
+  mkdir -p $dst
+  for f in model_settings.json model_profiles.json; do
+    jq . $src/$f > $dst/$f || return 1
+  done
+  jq 'def blank: if . == null or . == "" or . == [] then . else "<redacted>" end;
+      .auth.secret_key |= blank | .auth.api_key |= blank | .auth.sub_keys |= blank
+      | .huggingface.token |= blank | .integrations.web_search_brave_api_key |= blank
+      | .tls.key_file |= blank' $src/settings.json > $dst/settings.json || return 1
+  echo "Snapshot written to $dst"
+  git -C $HOME/.dotfiles status --short -- setup/omlx
+  git -C $HOME/.dotfiles --no-pager diff --stat -- setup/omlx
+}
+
+case $1 in
+  status|"") status ;;
+  snapshot)  snapshot ;;
+  versions|v) versions ;;
+  usage)     usage $2 ;;
+  qwen4|q4)  switch_to $QWEN4 $2 ;;
+  flash|fn)  switch_to $FLASH $2 ;;
+  ds4)       to_ds4 $2 $3 ;;
+  deepseek)  to_ds4 deepseek $2 ;;
+  nano|mistral) to_ds4 nano $2 ;;
+  omlx)      to_omlx $2 ;;
+  *) sed -n '2,17p' $0 | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

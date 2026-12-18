@@ -67,3 +67,24 @@ grep 'Cellar/omlx' ~/log/omlx_serve.err | tail -1   # confirm the new version
 ```
 
 The process is titled `omlx-server`, so `pkill -f "omlx serve"` misses it.
+
+## oMLX settings in git
+
+`setup/omlx/` holds copies of `~/.omlx/model_settings.json` (aliases, MTP, sampling, default
+model), `model_profiles.json` (`:chat` / `:reasoner`) and `settings.json` (server, memory, cache).
+After changing settings (admin UI or by hand), run `llm-switch snapshot`, review `git diff`, commit.
+Only machines with `export LLM_HOST="on"` in `~/.machine.env` (the Studio) can snapshot. The
+switch is off unless set, so other machines never read or write `~/.omlx`; their clones just
+carry these copies as reference.
+They are copies, not symlinks, because oMLX saves through a temp file + rename, which would
+silently replace a symlink. This repo is public: the snapshot blanks `auth.secret_key` and any API
+keys or tokens to `<redacted>`, but LAN/tailnet IPs and the hostname (`server_aliases`) stay.
+
+Restore (stop oMLX first: `launchctl unload ~/Library/LaunchAgents/com.agidevelopment.omlx_serve.plist`):
+
+- `model_settings.json`, `model_profiles.json`: copy straight back into `~/.omlx/`.
+- `settings.json`: don't copy it over a working install, or the secret key becomes `<redacted>`.
+  Keep the live key:
+  `jq --slurpfile live ~/.omlx/settings.json '.auth.secret_key = $live[0].auth.secret_key' setup/omlx/settings.json > /tmp/s.json && mv /tmp/s.json ~/.omlx/settings.json`
+  On a fresh machine, start oMLX once so it writes its own `settings.json`, then do the same.
+- Then `launchctl load` the plist again and run `llm-switch status`.
