@@ -1,17 +1,21 @@
 {
-  "lastChangelogVersion": "1.7.0",
+  "lastChangelogVersion": "1.10.0",
   "theme": "light/dark",
   "defaultProvider": "openai-codex",
   "defaultModel": "gpt-5.5",
+  "modelThinkingLevels": {
+    "dg-ms-m5m/qwen4-35b": "high"
+  },
   "tuiMode": "regular",
   "packages": [
-    "npm:pi-web-search",
     "npm:@narumitw/pi-btw",
-    "npm:@narumitw/pi-worktree"
+    "npm:@narumitw/pi-worktree",
+    "npm:pi-web-access"
   ],
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:@narumitw/pi-btw\",\"scope\":\"user\"}": "0.65.0",
-    "{\"source\":\"npm:@narumitw/pi-worktree\",\"scope\":\"user\"}": "0.51.15"
+    "{\"source\":\"npm:@narumitw/pi-btw\",\"scope\":\"user\"}": "0.67.1",
+    "{\"source\":\"npm:@narumitw/pi-worktree\",\"scope\":\"user\"}": "0.51.19",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
   },
   "deviceId": "684a4a84-a3c7-4d55-8c6c-2be37047fa86"
 }

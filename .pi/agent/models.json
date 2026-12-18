@@ -1,6 +1,6 @@
 {
   "providers": {
-    "db-ms-m5m-ds4": {
+    "dg-ms-m5m": {
       "baseUrl": "https://dg-ms-m5m.hornbill-nessie.ts.net:8443/v1",
       "api": "openai-completions",
       "apiKey": "dsv4-local",
@@ -17,11 +17,11 @@
       "models": [
         {
           "id": "deepseek-v4.1-flash",
-          "name": "DeepSeek V4.1 Flash (Mac Studio)",
+          "name": "DeepSeek V4.1 Flash 1214 MXFP4 (Mac Studio, ds4)",
           "reasoning": true,
           "input": ["text"],
-          "contextWindow": 32768,
-          "maxTokens": 8192,
+          "contextWindow": 131072,
+          "maxTokens": 16384,
           "cost": {
             "input": 0,
             "output": 0,
@@ -34,6 +34,20 @@
           "name": "Qwen3.8 Flash (Mac Studio)",
           "reasoning": true,
           "input": ["text"],
+          "contextWindow": 262144,
+          "maxTokens": 16384,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
+          "id": "qwen4-35b",
+          "name": "Qwen4 35B trial (Mac Studio)",
+          "reasoning": true,
+          "input": ["text", "image"],
           "contextWindow": 262144,
           "maxTokens": 16384,
           "cost": {
