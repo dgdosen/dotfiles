@@ -31,10 +31,10 @@
         },
         {
           "id": "mistral-5-nano",
-          "name": "Mistral 5 Nano MXFP4 (Mac Studio, ds4)",
+          "name": "Mistral 5 Nano oQ4e (Mac Studio, oMLX)",
           "reasoning": true,
           "input": ["text", "image"],
-          "contextWindow": 131072,
+          "contextWindow": 262144,
           "maxTokens": 16384,
           "cost": {
             "input": 0,
