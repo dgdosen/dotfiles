@@ -14,20 +14,16 @@
 # Previous Qwen setup is kept below; swap the MODEL/KV_DIR/ARGS blocks to go back.
 #
 # 2026-12-18: two ds4 models. ~/.ds4/active_model holds "deepseek" (default) or "nano";
-# `llm-switch ds4 [deepseek|nano]` writes it before loading this agent. ds4 pulled to e87db23
+# `llm-switch ds4 [deepseek|nano]` writes it before loading this agent. ds4 pulled to dd23541 (2026-12-19)
 # (Mistral 5 support) and rebuilt. Nano model IDs: mistral-5-nano, -reasoner (thinking on), -chat (off).
+# 2026-12-21: Nano moved to oMLX (mlx-community oQ4e-mtp build); ds4's Nano GGUF and KV dir deleted.
+# On 12-18 ds4 Nano ran --ctx 131072 --mtp, 70-85 tok/s, with 5-37 s stalls on 10 of 23 tool calls.
+# To bring it back: re-download antirez/mistral-5-nano-gguf and restore a "nano)" case below.
 
 DS4_DIR="$HOME/dev/ds4"
 ACTIVE=$(cat "$HOME/.ds4/active_model" 2>/dev/null || echo deepseek)
 
 case "$ACTIVE" in
-  nano)
-    # --- Mistral 5 Nano (NemoChonk-Nano-95B-A7B-Preview), MXFP4 experts, 54.5 GiB, resident ---
-    # antirez's file (antirez/mistral-5-nano-gguf); MTP head and vision encoder are in the file.
-    MODEL="$DS4_DIR/gguf/NemoChonk-Nano-95B-A7B-Preview-Q8_0-MXFP4.gguf"
-    KV_DIR="$HOME/.ds4/kvcache-mistral5-nano"
-    ARGS=(--ctx 131072 --mtp)
-    ;;
   *)
     # --- DeepSeek V4.1 Flash 1214 MXFP4 (SSD streaming) ---
     MODEL="$DS4_DIR/gguf/DeepSeek-V4.1-Flash-1214-MXFP4-experts.gguf"

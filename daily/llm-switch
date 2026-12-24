@@ -2,32 +2,28 @@
 # llm-switch: choose which model the always-on oMLX server (127.0.0.1:8000) keeps in memory.
 #
 #   llm-switch status          what's loaded, and whether it's busy
-#   llm-switch versions        oMLX (running + installed), MLX, mlx-lm, mlx-vlm, xgrammar
+#   llm-switch versions        oMLX (running + installed), MLX, mlx-lm, mlx-vlm
 #   llm-switch usage [days]    answers, swaps and refused requests per day
 #   llm-switch qwen4           load Qwen4-35B-A3B (fast; Open WebUI default)
 #   llm-switch flash           load Qwen3.8-Flash-Next (deeper; agents)
+#   llm-switch nano            load Mistral 5 Nano (mistral-5-nano, oQ4e-mtp, 58 GB; oMLX since 2026-12-21)
 #   llm-switch <model> --force switch even if requests are running (they get aborted)
 #   llm-switch snapshot        copy ~/.omlx settings into ~/.dotfiles/setup/omlx (secrets blanked)
-#   llm-switch ds4 [deepseek|nano] [--force]
-#                              engine swap: oMLX off, ds4 on :8000 with DeepSeek V4.1 Flash 1214
-#                              (default; Open WebUI off) or Mistral 5 Nano (Open WebUI on); also
-#                              swaps between the two
-#   llm-switch nano [--force]  same as: llm-switch ds4 nano
+#   llm-switch ds4 [--force]   engine swap: oMLX off, ds4 on :8000 with DeepSeek V4.1 Flash 1214, Open WebUI off
 #   llm-switch omlx [--force]  engine swap back: ds4 off, oMLX on with Qwen4, Open WebUI on
 #
-# Rule (2026-12-16, revised 2026-12-18): Open WebUI depends on the model, not the engine. Off for
-# DeepSeek V4.1 (too slow to share), on for Mistral 5 Nano, Qwen4 and Flash-Next. Under Nano the
-# Qwen-based assistants fail (their base model is gone); a Nano-based one would work. Switching back to oMLX
+# Rule (2026-12-16, revised 2026-12-21): Open WebUI depends on the model, not the engine. Off for
+# DeepSeek V4.1 on ds4 (too slow to share), on for the oMLX models (Qwen4, Flash-Next, Mistral 5 Nano).
+# Each assistant needs its base model loaded: Qwen ones fail under Nano and vice versa. Switching back to oMLX
 # always turns Open WebUI on again. Both stay that way across restarts (launchctl -w).
 # Only one model fits in memory at a time. Clients can also just ask for either model by name:
 # oMLX swaps automatically when the loaded one is idle (7-25 s), and refuses with a memory
 # error when it's busy. This script makes the swap deliberate and never aborts work unless --force.
-# Qwen4 needs xgrammar in Homebrew's oMLX env; a `brew upgrade omlx` removes it, so this
-# script reinstalls it (same pinned versions as ~/omlx-trial) before loading Qwen4.
 
 URL=http://127.0.0.1:8000
 QWEN4=Qwen4-35B-A3B-oQ6e-mtp
 FLASH=Qwen3.8-Flash-Next-4bit-mtp
+NANO=NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp   # alias mistral-5-nano (model_settings.json)
 PY="$(brew --prefix omlx 2>/dev/null)/libexec/bin/python3.11"
 LA=$HOME/Library/LaunchAgents
 OMLX_PLIST=$LA/com.agidevelopment.omlx_serve.plist
@@ -35,12 +31,11 @@ DS4_PLIST=$LA/com.agidevelopment.ds4_serve.plist
 OWUI_PLIST=$LA/com.agidevelopment.openwebui_serve.plist
 OWUI_URL=http://127.0.0.1:8081
 DS4_LOG=$HOME/log/ds4_serve.err
-DS4_ACTIVE=$HOME/.ds4/active_model   # read by ds4_serve.sh: deepseek | nano
+DS4_ACTIVE=$HOME/.ds4/active_model   # read by ds4_serve.sh: deepseek (only model since 2026-12-21)
 
 agent_loaded() { launchctl list | grep -q "[[:space:]]$1\$"; }
 ds4_running()  { agent_loaded com.agidevelopment.ds4_serve; }
-ds4_model()    { cat $DS4_ACTIVE 2>/dev/null || echo deepseek; }
-ds4_label()    { [[ $1 == nano ]] && echo "Mistral 5 Nano" || echo "DeepSeek V4.1 Flash 1214"; }
+ds4_label()    { echo "DeepSeek V4.1 Flash 1214"; }
 port_free()    { ! lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; }
 owui_status()  {
   if [[ $(curl -s -m 3 -o /dev/null -w '%{http_code}' $OWUI_URL/health) == 200 ]]; then
@@ -65,7 +60,7 @@ wait_for() {  # wait_for <seconds> <description> <command...>
 
 status() {
   if ds4_running; then
-    echo "engine: ds4 ($(ds4_label $(ds4_model))) on :8000$(ds4_busy && echo ', a request is running' || echo ', idle')"
+    echo "engine: ds4 ($(ds4_label)) on :8000$(ds4_busy && echo ', a request is running' || echo ', idle')"
     grep 'ds4-server: chat' $DS4_LOG | tail -1 | sed 's/^/  last: /'
     owui_status; return 0
   fi
@@ -78,50 +73,33 @@ status() {
   owui_status
 }
 
-to_ds4() {  # to_ds4 [deepseek|nano] [--force], in any order
-  local model=deepseek force= a
+to_ds4() {  # to_ds4 [deepseek] [--force]; ds4 serves only DeepSeek V4.1 since 2026-12-21
+  local force= a
   for a in "$@"; do case $a in
     --force) force=--force ;;
-    nano|mistral) model=nano ;;
-    deepseek|ds|ds4|"") model=deepseek ;;
-    *) echo "Unknown ds4 model: $a (deepseek or nano)"; return 1 ;;
+    deepseek|ds|ds4|"") ;;
+    nano|mistral) echo "Nano runs on oMLX now (since 2026-12-21): llm-switch nano"; return 1 ;;
+    *) echo "Unknown ds4 model: $a (ds4 only serves deepseek)"; return 1 ;;
   esac; done
-  if ds4_running; then
-    local cur; cur=$(ds4_model)
-    if [[ $cur == $model ]]; then echo "ds4 is already the engine, with $(ds4_label $model)."; status; return 0; fi
-    if ds4_busy && [[ $force != --force ]]; then
-      echo "Not switching: ds4's last request hasn't finished:"
-      grep 'ds4-server: chat' $DS4_LOG | tail -1 | sed 's/^/  /'
-      echo "Wait for it, or re-run with --force (aborts it)."; return 1
-    fi
-    echo "Stopping ds4 ($(ds4_label $cur)) ..."
-    launchctl unload -w $DS4_PLIST 2>/dev/null
-  else
-    local busy; busy=$(curl -sf -m 5 $URL/api/status | jq '.active_requests + .waiting_requests' 2>/dev/null)
-    if [[ ${busy:-0} -gt 0 && $force != --force ]]; then
-      echo "Not switching: $busy request(s) running or waiting on oMLX (Open WebUI users or agents)."
-      echo "Wait for them to finish, or re-run with --force (aborts them)."
-      status; return 1
-    fi
-    echo "Stopping oMLX ..."
-    launchctl unload -w $OMLX_PLIST 2>/dev/null
+  if ds4_running; then echo "ds4 is already the engine, with $(ds4_label)."; status; return 0; fi
+  local busy; busy=$(curl -sf -m 5 $URL/api/status | jq '.active_requests + .waiting_requests' 2>/dev/null)
+  if [[ ${busy:-0} -gt 0 && $force != --force ]]; then
+    echo "Not switching: $busy request(s) running or waiting on oMLX (Open WebUI users or agents)."
+    echo "Wait for them to finish, or re-run with --force (aborts them)."
+    status; return 1
   fi
-  if [[ $model == deepseek ]] && agent_loaded com.agidevelopment.openwebui_serve; then
-    echo "Stopping Open WebUI (DeepSeek is too slow to share; stays off until llm-switch nano or omlx) ..."
+  echo "Stopping oMLX ..."
+  launchctl unload -w $OMLX_PLIST 2>/dev/null
+  if agent_loaded com.agidevelopment.openwebui_serve; then
+    echo "Stopping Open WebUI (DeepSeek is too slow to share; stays off until llm-switch omlx) ..."
     launchctl unload -w $OWUI_PLIST 2>/dev/null
   fi
   wait_for 60 "port 8000 free" port_free || return 1
-  local id=deepseek; [[ $model == nano ]] && id=mistral
-  mkdir -p ${DS4_ACTIVE:h}; echo $model > $DS4_ACTIVE
-  echo "Starting ds4 with $(ds4_label $model) ..."
+  mkdir -p ${DS4_ACTIVE:h}; echo deepseek > $DS4_ACTIVE
+  echo "Starting ds4 with $(ds4_label) ..."
   launchctl load -w $DS4_PLIST
-  wait_for 300 "ds4 answering" sh -c "curl -sf -m 3 $URL/v1/models | grep -q $id" || {
+  wait_for 300 "ds4 answering" sh -c "curl -sf -m 3 $URL/v1/models | grep -q deepseek" || {
     echo "Check $DS4_LOG. To go back: llm-switch omlx"; return 1; }
-  if [[ $model == nano ]] && ! agent_loaded com.agidevelopment.openwebui_serve; then
-    echo "Starting Open WebUI (Nano is fast enough to share) ..."
-    launchctl load -w $OWUI_PLIST
-    wait_for 120 "Open WebUI answering" sh -c "[ \$(curl -s -m 3 -o /dev/null -w '%{http_code}' $OWUI_URL/health) = 200 ]"
-  fi
   status
 }
 
@@ -153,13 +131,6 @@ to_omlx() {
   status
 }
 
-ensure_xgrammar() {
-  "$PY" -c 'import xgrammar' 2>/dev/null && return 0
-  echo "xgrammar missing from Homebrew oMLX (probably a brew upgrade); reinstalling..."
-  uv pip install --quiet --python "$PY" "xgrammar==0.2.9" "torch==2.15.0" "apache-tvm-ffi==0.1.16" \
-    && "$PY" -c 'import xgrammar' && echo "xgrammar reinstalled"
-}
-
 switch_to() {
   local id=$1 force=$2
   if ds4_running; then echo "ds4 is the engine right now, not oMLX. Run: llm-switch omlx"; return 1; fi
@@ -172,7 +143,6 @@ switch_to() {
     echo "Wait for them to finish, or re-run with --force (aborts them)."
     status; return 1
   fi
-  [[ $id == $QWEN4 ]] && { ensure_xgrammar || return 1; }
   echo "Loading $id ..."
   local t0=$SECONDS
   curl -s -m 300 -X POST "$URL/v1/models/$id/load" | jq -r '.message // .error.message // .'
@@ -187,13 +157,13 @@ usage() {
   echo "oMLX usage since $since (log: $log)"
   awk -v since="$since" '
     $1 >= since && /Chat completion: model=/ { m=$0; sub(/.*model=/,"",m); sub(/,.*/,"",m)
-      if (m ~ /Qwen4/) q[$1]++; else f[$1]++; d[$1]=1 }
+      if (m ~ /Qwen4/) q[$1]++; else if (m ~ /NemoChonk/) n[$1]++; else f[$1]++; d[$1]=1 }
     $1 >= since && /Loaded model:/          { s[$1]++; d[$1]=1 }
     $1 >= since && /507: Cannot load/       { r[$1]++; d[$1]=1 }
-    END { for (x in d) print x, q[x]+0, f[x]+0, s[x]+0, r[x]+0 }' "$log" | sort |
-  awk 'BEGIN { printf "%-10s %8s %10s %6s %8s\n", "date", "qwen4", "flash-next", "swaps", "refused" }
-       { printf "%-10s %8d %10d %6d %8d\n", $1, $2, $3, $4, $5; q+=$2; f+=$3; s+=$4; r+=$5 }
-       END { printf "%-10s %8d %10d %6d %8d\n", "total", q, f, s, r }'
+    END { for (x in d) print x, q[x]+0, f[x]+0, n[x]+0, s[x]+0, r[x]+0 }' "$log" | sort |
+  awk 'BEGIN { printf "%-10s %8s %10s %6s %6s %8s\n", "date", "qwen4", "flash-next", "nano", "swaps", "refused" }
+       { printf "%-10s %8d %10d %6d %6d %8d\n", $1, $2, $3, $4, $5, $6; q+=$2; f+=$3; n+=$4; s+=$5; r+=$6 }
+       END { printf "%-10s %8d %10d %6d %6d %8d\n", "total", q, f, n, s, r }'
   echo "Rule of thumb: refused > 0 most days, or dozens of swaps a day => a second machine starts paying off."
 }
 
@@ -207,7 +177,7 @@ versions() {
     echo "installed oMLX: $inst  (same as running)"
   fi
   "$PY" -c 'import importlib.metadata as m
-print("  ".join(f"{p} {m.version(p)}" for p in ["mlx", "mlx-lm", "mlx-vlm", "xgrammar"]))' 2>&1 | grep -v PyTorch
+print("  ".join(f"{p} {m.version(p)}" for p in ["mlx", "mlx-lm", "mlx-vlm"]))' 2>&1
 }
 
 snapshot() {
@@ -244,7 +214,7 @@ case $1 in
   flash|fn)  switch_to $FLASH $2 ;;
   ds4)       to_ds4 $2 $3 ;;
   deepseek)  to_ds4 deepseek $2 ;;
-  nano|mistral) to_ds4 nano $2 ;;
+  nano|mistral) switch_to $NANO $2 ;;
   omlx)      to_omlx $2 ;;
-  *) sed -n '2,17p' $0 | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,13p' $0 | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
